@@ -2645,8 +2645,9 @@ impl FileToBeProcessed {
         target_jsonl: &PathBuf,
         job_type_suffix: &str,
     ) -> Result<()> {
-        let jsonl_file = File::create(target_jsonl)
-            .with_context(|| format!("Failed to create jsonl file {:?}", target_jsonl))?;
+        let target_tmp = target_jsonl.with_extension("part");
+        let jsonl_file = File::create(&target_tmp)
+            .with_context(|| format!("Failed to create jsonl file {:?}", &target_tmp))?;
         let mut writer = BufWriter::new(jsonl_file);
 
         // Load function index CSV information for deterministic line ordering
@@ -2661,9 +2662,13 @@ impl FileToBeProcessed {
             let record = result.context("Failed to read CSV record")?;
 
             // "output_path" is at column index 5 in write_function_index
-            if let Some(file_path_str) = record.get(5) {
-                let file_path = PathBuf::from(file_path_str);
+            if let Some(func_cfg_path) = record.get(5) {
+                let func_cfg_path = PathBuf::from(func_cfg_path);
+                let file_name = func_cfg_path
+                    .file_name()
+                    .unwrap_or(func_cfg_path.as_os_str());
 
+                let file_path = src_dir.join(file_name);
                 // Ensure the JSON exists (gracefully skips functions that failed extraction)
                 if file_path.is_file() {
                     let contents = std::fs::read_to_string(&file_path)
@@ -2673,16 +2678,24 @@ impl FileToBeProcessed {
                     if !clean_contents.is_empty() {
                         use std::io::Write; // Ensure Write trait is in scope
                         writeln!(writer, "{}", clean_contents).with_context(|| {
-                            format!("Failed to write to JSONL {:?}", target_jsonl)
+                            format!(
+                                "Failed to write {:?} contents to JSONL {:?}",
+                                file_path, target_tmp
+                            )
                         })?;
                     }
+                } else {
+                    warn!("Function CFG JSON file not found: {:?}", file_path);
                 }
             }
         }
 
         writer
             .flush()
-            .with_context(|| "Failed to flush JSONL writer")?;
+            .with_context(|| format!("Failed to flush JSONL writer for {:?}", target_tmp))?;
+        drop(writer);
+        std::fs::rename(&target_tmp, target_jsonl)
+            .with_context(|| format!("Failed to rename {:?} to {:?}", target_tmp, target_jsonl))?;
         Ok(())
     }
 
