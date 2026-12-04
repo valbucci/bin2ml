@@ -546,7 +546,7 @@ pub struct FunctionZignature {
     pub graph: GraphEntry,
     pub addr: u64,
     pub next: Option<String>,
-    pub types: String,
+    pub types: Option<String>,
     pub refs: Vec<String>,
     pub xrefs: Vec<String>,
     pub collisions: Vec<String>, // colliding function names
