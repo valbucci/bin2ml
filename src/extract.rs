@@ -565,7 +565,7 @@ pub struct ChecksumsEntry {
 #[derive(Default, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CoreEntry {
     #[serde(rename = "type")]
-    pub type_field: String,
+    pub type_field: Option<String>,
     pub file: String,
     pub fd: i32,
     pub size: u64,
