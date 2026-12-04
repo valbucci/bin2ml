@@ -535,7 +535,7 @@ pub struct VarEntry {
 
 #[derive(Default, Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct HashEntry {
-    pub bbhash: String, // hexadecimal
+    pub bbhash: Option<String>, // hexadecimal
 }
 
 #[derive(Default, Debug, Clone, PartialEq, Serialize, Deserialize)]
